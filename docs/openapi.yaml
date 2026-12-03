@@ -1,0 +1,473 @@
+openapi: 3.0.3
+
+info:
+  title: DataShare API
+  version: 1.0.0
+  description: |
+    Contrat d'interface entre le front-end React et le back-end Laravel de DataShare,
+    une plateforme de transfert sécurisé de fichiers (MVP : US01 à US06).
+
+    **Deux façons d'accéder à l'API :**
+    - les routes de gestion des fichiers demandent un **JWT** (en-tête `Authorization: Bearer <token>`) ;
+    - les routes de téléchargement sont **publiques** : seul le **token du lien** donne accès au fichier.
+
+servers:
+  - url: http://localhost:8000/api
+    description: Serveur de développement local
+
+tags:
+  - name: Authentification
+    description: Création de compte et connexion (US03, US04)
+  - name: Fichiers
+    description: Upload, historique et suppression, pour l'utilisateur connecté (US01, US05, US06)
+  - name: Téléchargement
+    description: Accès public via le lien de téléchargement (US02)
+
+paths:
+  # ---------- Authentification ----------
+  /auth/register:
+    post:
+      tags: [Authentification]
+      summary: Créer un compte (US03)
+      operationId: register
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Compte créé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /auth/login:
+    post:
+      tags: [Authentification]
+      summary: Se connecter et obtenir un JWT (US04)
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Connexion réussie, le JWT est renvoyé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '401':
+          description: Email ou mot de passe incorrect
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message: Identifiants invalides.
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  # ---------- Fichiers (connecté) ----------
+  /files:
+    post:
+      tags: [Fichiers]
+      summary: Téléverser un fichier (US01)
+      operationId: uploadFile
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UploadRequest'
+      responses:
+        '201':
+          description: Fichier enregistré, le lien de téléchargement est renvoyé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadedFile'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+    get:
+      tags: [Fichiers]
+      summary: Consulter l'historique de ses fichiers (US05)
+      operationId: listFiles
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: Filtre des onglets « Tous / Actifs / Expiré » de la maquette
+          schema:
+            type: string
+            enum: [all, active, expired]
+            default: all
+      responses:
+        '200':
+          description: Liste des fichiers de l'utilisateur connecté
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/FileSummary'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /files/{id}:
+    delete:
+      tags: [Fichiers]
+      summary: Supprimer un de ses fichiers (US06)
+      description: Supprime le fichier sur le disque et ses métadonnées en base. Action irréversible.
+      operationId: deleteFile
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identifiant (_id MongoDB) du fichier
+          schema:
+            type: string
+            example: 65a1f0c2e4b0a1b2c3d4e5f6
+      responses:
+        '204':
+          description: Fichier supprimé
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: Le fichier appartient à un autre utilisateur
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message: Vous ne pouvez supprimer que vos propres fichiers.
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ---------- Téléchargement (public) ----------
+  /download/{token}:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        description: Token unique et non prédictible du lien de téléchargement
+        schema:
+          type: string
+          example: UhGyr8kQz2LmP4sT9vXw
+    get:
+      tags: [Téléchargement]
+      summary: Voir les informations d'un fichier avant téléchargement (US02)
+      operationId: getDownloadInfo
+      responses:
+        '200':
+          description: Métadonnées du fichier
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicFileInfo'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '410':
+          $ref: '#/components/responses/Expired'
+
+    post:
+      tags: [Téléchargement]
+      summary: Télécharger le fichier (US02)
+      description: |
+        POST plutôt que GET pour que le mot de passe éventuel voyage dans le corps
+        de la requête et non dans l'URL (historique du navigateur, logs).
+      operationId: downloadFile
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DownloadRequest'
+      responses:
+        '200':
+          description: Contenu du fichier
+          headers:
+            Content-Disposition:
+              description: Nom du fichier proposé au téléchargement
+              schema:
+                type: string
+                example: attachment; filename="IMG_9210.jpg"
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '403':
+          description: Mot de passe absent ou incorrect pour un fichier protégé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message: Mot de passe incorrect.
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '410':
+          $ref: '#/components/responses/Expired'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    RegisterRequest:
+      type: object
+      required: [email, password, password_confirmation]
+      properties:
+        email:
+          type: string
+          format: email
+          example: claire@example.com
+        password:
+          type: string
+          format: password
+          minLength: 8
+          example: motdepasse123
+        password_confirmation:
+          type: string
+          format: password
+          description: Doit être identique à password (champ « Vérification du mot de passe »)
+          example: motdepasse123
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          example: claire@example.com
+        password:
+          type: string
+          format: password
+          example: motdepasse123
+
+    LoginResponse:
+      type: object
+      properties:
+        access_token:
+          type: string
+          description: JWT à envoyer dans l'en-tête Authorization
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        token_type:
+          type: string
+          example: bearer
+        expires_in:
+          type: integer
+          description: Durée de validité du JWT, en secondes
+          example: 3600
+        user:
+          $ref: '#/components/schemas/User'
+
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          example: 65a1f0c2e4b0a1b2c3d4e5f6
+        email:
+          type: string
+          format: email
+          example: claire@example.com
+        created_at:
+          type: string
+          format: date-time
+          example: '2026-12-03T10:00:00Z'
+
+    UploadRequest:
+      type: object
+      required: [file]
+      properties:
+        file:
+          type: string
+          format: binary
+          description: Fichier à envoyer (1 Go maximum, extensions dangereuses interdites comme .exe ou .bat)
+        expiration_days:
+          type: integer
+          minimum: 1
+          maximum: 7
+          default: 7
+          description: Durée de conservation en jours
+        password:
+          type: string
+          format: password
+          minLength: 6
+          description: Mot de passe optionnel pour protéger le téléchargement
+
+    UploadedFile:
+      type: object
+      properties:
+        id:
+          type: string
+          example: 65b2a1d3f5c1b2c3d4e5f607
+        original_name:
+          type: string
+          example: IMG_9210.jpg
+        mime_type:
+          type: string
+          example: image/jpeg
+        size:
+          type: integer
+          description: Taille en octets
+          example: 2726297
+        expires_at:
+          type: string
+          format: date-time
+          example: '2026-12-10T10:00:00Z'
+        is_protected:
+          type: boolean
+          example: false
+        download_url:
+          type: string
+          format: uri
+          example: http://localhost:5173/download/UhGyr8kQz2LmP4sT9vXw
+
+    FileSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          example: 65b2a1d3f5c1b2c3d4e5f607
+        original_name:
+          type: string
+          example: compo2.mp3
+        mime_type:
+          type: string
+          example: audio/mpeg
+        size:
+          type: integer
+          description: Taille en octets
+          example: 5242880
+        created_at:
+          type: string
+          format: date-time
+          description: Date d'envoi
+          example: '2026-12-03T10:00:00Z'
+        expires_at:
+          type: string
+          format: date-time
+          example: '2026-12-04T10:00:00Z'
+        is_expired:
+          type: boolean
+          description: Calculé en comparant expires_at à la date du jour
+          example: false
+        is_protected:
+          type: boolean
+          description: Vrai si un mot de passe protège le fichier (icône cadenas)
+          example: true
+        download_url:
+          type: string
+          format: uri
+          example: http://localhost:5173/download/UhGyr8kQz2LmP4sT9vXw
+
+    PublicFileInfo:
+      type: object
+      properties:
+        original_name:
+          type: string
+          example: IMG_9210.jpg
+        mime_type:
+          type: string
+          example: image/jpeg
+        size:
+          type: integer
+          description: Taille en octets
+          example: 2726297
+        expires_at:
+          type: string
+          format: date-time
+          example: '2026-12-06T10:00:00Z'
+        is_protected:
+          type: boolean
+          description: Si vrai, le front affiche le champ mot de passe
+          example: true
+
+    DownloadRequest:
+      type: object
+      properties:
+        password:
+          type: string
+          format: password
+          description: Requis uniquement si le fichier est protégé
+          example: secret1
+
+    Error:
+      type: object
+      properties:
+        message:
+          type: string
+
+    ValidationErrorBody:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Les données envoyées sont invalides.
+        errors:
+          type: object
+          description: Liste des erreurs par champ
+          additionalProperties:
+            type: array
+            items:
+              type: string
+          example:
+            email: [Cet email est déjà utilisé.]
+
+  responses:
+    ValidationError:
+      description: Données invalides (format, champ manquant, email déjà pris, fichier trop gros ou interdit…)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ValidationErrorBody'
+    Unauthenticated:
+      description: JWT absent, invalide ou expiré
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: Non authentifié.
+    NotFound:
+      description: Ressource introuvable (identifiant ou token inconnu)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: Fichier introuvable.
+    Expired:
+      description: Le lien a expiré, le fichier n'est plus disponible
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: Ce fichier n'est plus disponible en téléchargement car il a expiré.

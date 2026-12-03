@@ -1,0 +1,6 @@
+# Fichiers système macOS
+.DS_Store
+
+# Réglages locaux des éditeurs
+.vscode/
+.idea/
