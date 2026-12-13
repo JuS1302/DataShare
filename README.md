@@ -8,7 +8,7 @@ Projet réalisé dans le cadre de la formation OpenClassrooms « Pilotez le dév
 
 | Brique | Technologie |
 | --- | --- |
-| Front-end | React + TypeScript (Vite) |
+| Front-end | React + TypeScript (Vite), React Router, Tailwind CSS |
 | Back-end | Laravel (API REST, PHP) |
 | Base de données | MongoDB (package `mongodb/laravel-mongodb`) |
 | Stockage des fichiers | Système de fichiers local (`backend/storage`) |
@@ -91,7 +91,9 @@ npm install
 npm run dev
 ```
 
-L'application s'ouvre sur http://localhost:5173.
+L'application s'ouvre sur http://localhost:5173. En développement, Vite transmet les appels `/api` à l'API Laravel (proxy configuré dans `frontend/vite.config.ts`) : le back doit donc être démarré.
+
+Écrans disponibles : accueil (`/`), connexion (`/login`), création de compte (`/register`).
 
 ## Utilisation au quotidien
 
