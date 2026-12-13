@@ -3,13 +3,7 @@ openapi: 3.0.3
 info:
   title: DataShare API
   version: 1.0.0
-  description: |
-    Contrat d'interface entre le front-end React et le back-end Laravel de DataShare,
-    une plateforme de transfert sécurisé de fichiers (MVP : US01 à US06).
-
-    **Deux façons d'accéder à l'API :**
-    - les routes de gestion des fichiers demandent un **JWT** (en-tête `Authorization: Bearer <token>`) ;
-    - les routes de téléchargement sont **publiques** : seul le **token du lien** donne accès au fichier.
+  description: API REST de DataShare, plateforme de transfert sécurisé de fichiers.
 
 servers:
   - url: http://localhost:8000/api
@@ -17,18 +11,18 @@ servers:
 
 tags:
   - name: Authentification
-    description: Création de compte et connexion (US03, US04)
+    description: Création de compte et connexion
   - name: Fichiers
-    description: Upload, historique et suppression, pour l'utilisateur connecté (US01, US05, US06)
+    description: Upload, historique et suppression des fichiers de l'utilisateur connecté
   - name: Téléchargement
-    description: Accès public via le lien de téléchargement (US02)
+    description: Accès public à un fichier via son lien de téléchargement
 
 paths:
   # ---------- Authentification ----------
   /auth/register:
     post:
       tags: [Authentification]
-      summary: Créer un compte (US03)
+      summary: Créer un compte
       operationId: register
       requestBody:
         required: true
@@ -49,7 +43,7 @@ paths:
   /auth/login:
     post:
       tags: [Authentification]
-      summary: Se connecter et obtenir un JWT (US04)
+      summary: Se connecter et obtenir un JWT
       operationId: login
       requestBody:
         required: true
@@ -79,7 +73,7 @@ paths:
   /files:
     post:
       tags: [Fichiers]
-      summary: Téléverser un fichier (US01)
+      summary: Téléverser un fichier
       operationId: uploadFile
       security:
         - bearerAuth: []
@@ -103,7 +97,7 @@ paths:
 
     get:
       tags: [Fichiers]
-      summary: Consulter l'historique de ses fichiers (US05)
+      summary: Consulter l'historique de ses fichiers
       operationId: listFiles
       security:
         - bearerAuth: []
@@ -111,7 +105,7 @@ paths:
         - name: status
           in: query
           required: false
-          description: Filtre des onglets « Tous / Actifs / Expiré » de la maquette
+          description: Filtre des fichiers selon leur état
           schema:
             type: string
             enum: [all, active, expired]
@@ -134,8 +128,8 @@ paths:
   /files/{id}:
     delete:
       tags: [Fichiers]
-      summary: Supprimer un de ses fichiers (US06)
-      description: Supprime le fichier sur le disque et ses métadonnées en base. Action irréversible.
+      summary: Supprimer un de ses fichiers
+      description: Supprime définitivement le fichier et ses informations.
       operationId: deleteFile
       security:
         - bearerAuth: []
@@ -175,7 +169,7 @@ paths:
           example: UhGyr8kQz2LmP4sT9vXw
     get:
       tags: [Téléchargement]
-      summary: Voir les informations d'un fichier avant téléchargement (US02)
+      summary: Voir les informations d'un fichier avant téléchargement
       operationId: getDownloadInfo
       responses:
         '200':
@@ -191,10 +185,7 @@ paths:
 
     post:
       tags: [Téléchargement]
-      summary: Télécharger le fichier (US02)
-      description: |
-        POST plutôt que GET pour que le mot de passe éventuel voyage dans le corps
-        de la requête et non dans l'URL (historique du navigateur, logs).
+      summary: Télécharger le fichier
       operationId: downloadFile
       requestBody:
         required: false
@@ -239,8 +230,16 @@ components:
   schemas:
     RegisterRequest:
       type: object
-      required: [email, password, password_confirmation]
+      required: [first_name, last_name, email, password, password_confirmation]
       properties:
+        first_name:
+          type: string
+          maxLength: 100
+          example: Claire
+        last_name:
+          type: string
+          maxLength: 100
+          example: Marie
         email:
           type: string
           format: email
@@ -253,7 +252,7 @@ components:
         password_confirmation:
           type: string
           format: password
-          description: Doit être identique à password (champ « Vérification du mot de passe »)
+          description: Doit être identique à password
           example: motdepasse123
 
     LoginRequest:
@@ -279,10 +278,6 @@ components:
         token_type:
           type: string
           example: bearer
-        expires_in:
-          type: integer
-          description: Durée de validité du JWT, en secondes
-          example: 3600
         user:
           $ref: '#/components/schemas/User'
 
@@ -292,6 +287,12 @@ components:
         id:
           type: string
           example: 65a1f0c2e4b0a1b2c3d4e5f6
+        first_name:
+          type: string
+          example: Claire
+        last_name:
+          type: string
+          example: Marie
         email:
           type: string
           format: email
@@ -319,6 +320,7 @@ components:
           type: string
           format: password
           minLength: 6
+          nullable: true
           description: Mot de passe optionnel pour protéger le téléchargement
 
     UploadedFile:
@@ -376,11 +378,11 @@ components:
           example: '2026-12-04T10:00:00Z'
         is_expired:
           type: boolean
-          description: Calculé en comparant expires_at à la date du jour
+          description: Vrai si la date d'expiration est dépassée
           example: false
         is_protected:
           type: boolean
-          description: Vrai si un mot de passe protège le fichier (icône cadenas)
+          description: Vrai si un mot de passe protège le fichier
           example: true
         download_url:
           type: string
@@ -406,7 +408,7 @@ components:
           example: '2026-12-06T10:00:00Z'
         is_protected:
           type: boolean
-          description: Si vrai, le front affiche le champ mot de passe
+          description: Vrai si un mot de passe est requis pour télécharger
           example: true
 
     DownloadRequest:
