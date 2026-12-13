@@ -62,8 +62,9 @@ docker run --rm -u "$(id -u):$(id -g)" -v "$(pwd):/app" -w /app composer:2 \
 # Démarrer les conteneurs (PHP + MongoDB)
 ./vendor/bin/sail up -d
 
-# Générer la clé de l'application
+# Générer la clé de l'application et la clé secrète des JWT
 ./vendor/bin/sail artisan key:generate
+./vendor/bin/sail artisan jwt:secret
 
 # Configurer la base MongoDB : collections et index
 ./vendor/bin/sail artisan migrate
@@ -113,6 +114,8 @@ Le front se lance avec `npm run dev` depuis `frontend/`.
 | `MONGODB_URI` | `mongodb://mongodb:27017` | Adresse de MongoDB (nom du conteneur) |
 | `MONGODB_DATABASE` | `datashare` | Nom de la base |
 | `VITE_PORT` | `5174` | Port Vite interne de Laravel, pour laisser le 5173 au front |
+| `JWT_SECRET` | générée par `jwt:secret` | Clé secrète qui signe les JWT (jamais versionnée) |
+| `JWT_TTL` | `60` | Durée de validité d'un JWT, en minutes (champ `exp` du token) |
 
 ## Comment le socle a été créé
 
