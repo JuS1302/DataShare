@@ -21,7 +21,7 @@ return new class extends Migration
             // Retrouver vite les fichiers d'un utilisateur (historique)
             $collection->index('user_id');
 
-            // Retrouver vite les fichiers expirés (filtre de l'historique, future tâche planifiée)
+            // Retrouver vite les fichiers expirés (filtre de l'historique)
             $collection->index('expires_at');
         });
     }

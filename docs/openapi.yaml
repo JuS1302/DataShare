@@ -179,9 +179,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PublicFileInfo'
         '404':
-          $ref: '#/components/responses/NotFound'
-        '410':
-          $ref: '#/components/responses/Expired'
+          $ref: '#/components/responses/LinkUnavailable'
 
     post:
       tags: [Téléchargement]
@@ -216,9 +214,7 @@ paths:
               example:
                 message: Mot de passe incorrect.
         '404':
-          $ref: '#/components/responses/NotFound'
-        '410':
-          $ref: '#/components/responses/Expired'
+          $ref: '#/components/responses/LinkUnavailable'
 
 components:
   securitySchemes:
@@ -465,11 +461,18 @@ components:
             $ref: '#/components/schemas/Error'
           example:
             message: Fichier introuvable.
-    Expired:
-      description: Le lien a expiré, le fichier n'est plus disponible
+    LinkUnavailable:
+      description: Lien inconnu ou expiré, le téléchargement est impossible
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
-          example:
-            message: Ce fichier n'est plus disponible en téléchargement car il a expiré.
+          examples:
+            expire:
+              summary: Lien expiré
+              value:
+                message: Ce fichier n'est plus disponible en téléchargement car il a expiré.
+            inconnu:
+              summary: Lien inconnu
+              value:
+                message: Fichier introuvable.
