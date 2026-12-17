@@ -83,6 +83,8 @@ Le script est composé de migrations Laravel, dans `backend/database/migrations/
 
 Pour repartir d'une base vide : `./vendor/bin/sail artisan migrate:fresh` (efface toutes les données).
 
+Pour repartir d'une base remplie de données de test : `./vendor/bin/sail artisan migrate:fresh --seed`. Cette commande efface les données, puis crée 10 utilisateurs fictifs et un compte fixe pour se connecter en développement (`test@example.com` / `password`).
+
 ### 3. Front-end (React)
 
 ```bash
