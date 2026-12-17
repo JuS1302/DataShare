@@ -7,6 +7,7 @@ import { AuthProvider } from './context/AuthContext'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
+import UploadPage from './pages/UploadPage'
 
 /** Toutes les pages partagent la même mise en page (Layout). */
 export default function App() {
@@ -18,6 +19,7 @@ export default function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
+            <Route path="/upload" element={<UploadPage />} />
           </Route>
         </Routes>
       </BrowserRouter>

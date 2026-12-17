@@ -1,6 +1,6 @@
 /**
  * Page d'accueil de la maquette : « Tu veux partager un fichier ? ».
- * Le bouton d'upload mène à la connexion ; l'upload lui-même viendra à l'étape 4.
+ * Le bouton d'upload mène à la page d'envoi, ou à la connexion si on n'est pas connecté.
  */
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -14,7 +14,7 @@ export default function HomePage() {
       <p className="text-[30px] leading-10 font-light text-black">Tu veux partager un fichier ?</p>
       <div className="rounded-full bg-[#2f190d26] p-6">
         <Link
-          to={user ? '/' : '/login'}
+          to={user ? '/upload' : '/login'}
           aria-label="Téléverser un fichier"
           className="flex rounded-full bg-[#100218] p-6 text-white"
         >
