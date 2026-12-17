@@ -9,6 +9,9 @@ import { ApiError } from "../services/api";
 import { uploadFile, type SharedFile } from "../services/files";
 import TextField from "../components/TextField";
 
+/** Taille maximale d'un fichier : 1 Go, en octets (US01). */
+const MAX_SIZE = 1024 * 1024 * 1024;
+
 /** Écrit une taille de façon lisible : 2726297 octets → « 2,6 Mo ». */
 function formatSize(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} Ko`;
@@ -33,6 +36,13 @@ export default function UploadPage() {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (!token || !file) return;
+
+    // Fichier trop gros : on prévient tout de suite, sans appeler l'API
+    if (file.size > MAX_SIZE) {
+      // trous 1 et 2
+      setError("La taille des fichiers est limitée à 1 Go"); // trou 3
+      return;
+    }
 
     setError(null);
     setLoading(true);
