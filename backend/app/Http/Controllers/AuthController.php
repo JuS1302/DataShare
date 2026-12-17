@@ -35,7 +35,7 @@ class AuthController extends Controller
         // attempt() vérifie l'email et le mot de passe ; il renvoie un JWT, ou false si c'est faux
         $token = auth('api')->attempt($request->validated());
 
-        if (! $token) {
+        if (!$token) {
             return response()->json(['message' => 'Identifiants invalides.'], 401);
         }
 
