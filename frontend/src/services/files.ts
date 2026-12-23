@@ -42,3 +42,31 @@ export async function uploadFile(
   }
   return data as SharedFile
 }
+
+/** Récupère la liste des fichiers de l'utilisateur connecté (historique). */
+export async function listFiles(token: string): Promise<SharedFile[]> {
+  const response = await fetch('/api/files', {
+    method: 'GET',
+    headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+  })
+
+  const body = await response.json().catch(() => ({}))
+  if (!response.ok) {
+    throw new ApiError(response.status, body.message ?? 'Une erreur est survenue.', {})
+  }
+  return body.data as SharedFile[]
+}
+
+/** Supprime un fichier de l'utilisateur connecté. */
+export async function deleteFile(token: string, id: string): Promise<void> {
+  const response = await fetch(`/api/files/${id}`, {
+    method: 'DELETE',
+    headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+  })
+
+  // 204 = réussi, sans contenu : rien à lire
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}))
+    throw new ApiError(response.status, data.message ?? 'Une erreur est survenue.', {})
+  }
+}

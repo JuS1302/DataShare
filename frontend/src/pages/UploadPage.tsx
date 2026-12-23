@@ -8,15 +8,10 @@ import { useAuth } from "../context/AuthContext";
 import { ApiError } from "../services/api";
 import { uploadFile, type SharedFile } from "../services/files";
 import TextField from "../components/TextField";
+import { formatSize } from "../utils/format";
 
 /** Taille maximale d'un fichier : 1 Go, en octets (US01). */
 const MAX_SIZE = 1024 * 1024 * 1024;
-
-/** Écrit une taille de façon lisible : 2726297 octets → « 2,6 Mo ». */
-function formatSize(bytes: number): string {
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} Ko`;
-  return `${(bytes / (1024 * 1024)).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Mo`;
-}
 
 /** Formulaire d'envoi, puis affichage du lien de téléchargement. */
 export default function UploadPage() {

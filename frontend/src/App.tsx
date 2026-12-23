@@ -3,13 +3,15 @@
  */
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
+import SpaceLayout from './components/SpaceLayout'
 import { AuthProvider } from './context/AuthContext'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import UploadPage from './pages/UploadPage'
+import MyFilesPage from './pages/MyFilesPage'
 
-/** Toutes les pages partagent la même mise en page (Layout). */
+/** Pages publiques et upload : mise en page Layout ; « Mon espace » : mise en page SpaceLayout. */
 export default function App() {
   return (
     <AuthProvider>
@@ -20,6 +22,9 @@ export default function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/upload" element={<UploadPage />} />
+          </Route>
+          <Route element={<SpaceLayout />}>
+            <Route path="/files" element={<MyFilesPage />} />
           </Route>
         </Routes>
       </BrowserRouter>
