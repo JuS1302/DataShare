@@ -27,7 +27,7 @@ export async function uploadFile(
   const form = new FormData()
   form.append('file', file)
   form.append('expiration_days', String(expirationDays))
-  if (password) form.append('password', password) //
+  if (password) form.append('password', password) 
 
   const response = await fetch('/api/files', {
     method: 'POST',

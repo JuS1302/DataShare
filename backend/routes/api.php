@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Resources\UserResource;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\FileController;
+use App\Http\Controllers\DownloadController;
 
 /*
 | Routes de l'API REST de DataShare.
@@ -13,6 +14,9 @@ use App\Http\Controllers\FileController;
 // Authentification (publique : pas besoin de JWT)
 Route::post('/auth/register', [AuthController::class, 'register']);
 Route::post('/auth/login', [AuthController::class, 'login']);
+// Téléchargement (public : c'est le token du lien qui donne l'accès)
+Route::get('/download/{token}', [DownloadController::class, 'show']);
+Route::post('/download/{token}', [DownloadController::class, 'download']);
 
 // Routes protégées : il faut un JWT valide (en-tête Authorization: Bearer <token>), sinon 401
 Route::middleware('auth:api')->group(function () {
