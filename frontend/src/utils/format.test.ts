@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatSize } from './format'
+import { daysUntil, formatExpiry, formatSize } from './format'
 
 // Tests unitaires de formatSize : taille en octets → texte lisible
 describe('formatSize', () => {
@@ -20,5 +20,42 @@ describe('formatSize', () => {
 
   it('écrit 1 Mo pile sans virgule', () => {
     expect(formatSize(1024 * 1024)).toBe('1 Mo')
+  })
+})
+
+// Outil : la date d'aujourd'hui + X jours, au format de l'API (ISO)
+function inDays(days: number): string {
+  const date = new Date()
+  date.setDate(date.getDate() + days)
+  return date.toISOString()
+}
+
+// Tests unitaires de daysUntil : nombre de jours jusqu'à une date
+describe('daysUntil', () => {
+  it("renvoie 0 pour aujourd'hui", () => {
+    expect(daysUntil(inDays(0))).toBe(0)
+  })
+
+  it('renvoie 1 pour demain', () => {
+    expect(daysUntil(inDays(1))).toBe(1)
+  })
+
+  it('renvoie un nombre négatif pour une date passée', () => {
+    expect(daysUntil(inDays(-2))).toBe(-2)
+  })
+})
+
+// Tests unitaires de formatExpiry : la phrase affichée dans « Mes fichiers »
+describe('formatExpiry', () => {
+  it("écrit « Expire aujourd'hui »", () => {
+    expect(formatExpiry(inDays(0))).toBe("Expire aujourd'hui")
+  })
+
+  it('écrit « Expire demain »', () => {
+    expect(formatExpiry(inDays(1))).toBe('Expire demain')
+  })
+
+  it('écrit « Expire dans X jours »', () => {
+    expect(formatExpiry(inDays(5))).toBe('Expire dans 5 jours')
   })
 })
