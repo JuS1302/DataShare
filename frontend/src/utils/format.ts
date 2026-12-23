@@ -13,15 +13,19 @@ export function formatDate(isoDate: string): string {
   return new Date(isoDate).toLocaleDateString('fr-FR')
 }
 
-/** Écrit l'expiration comme sur la maquette : « Expire aujourd'hui », « Expire demain », « Expire dans 3 jours ». */
-export function formatExpiry(isoDate: string): string {
+/** Nombre de jours de calendrier entre aujourd'hui et la date : 0 = aujourd'hui, 1 = demain… */
+export function daysUntil(isoDate: string): number {
   // On compare des jours de calendrier (minuit à minuit), pas des heures
   const today = new Date()
   today.setHours(0, 0, 0, 0)
-  const expiryDay = new Date(isoDate)
-  expiryDay.setHours(0, 0, 0, 0)
-  const daysLeft = Math.round((expiryDay.getTime() - today.getTime()) / (24 * 60 * 60 * 1000))
+  const day = new Date(isoDate)
+  day.setHours(0, 0, 0, 0)
+  return Math.round((day.getTime() - today.getTime()) / (24 * 60 * 60 * 1000))
+}
 
+/** Écrit l'expiration comme sur la maquette : « Expire aujourd'hui », « Expire demain », « Expire dans 3 jours ». */
+export function formatExpiry(isoDate: string): string {
+  const daysLeft = daysUntil(isoDate)
   if (daysLeft <= 0) return "Expire aujourd'hui"
   if (daysLeft === 1) return 'Expire demain'
   return `Expire dans ${daysLeft} jours`

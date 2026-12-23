@@ -10,6 +10,7 @@ import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import UploadPage from './pages/UploadPage'
 import MyFilesPage from './pages/MyFilesPage'
+import DownloadPage from './pages/DownloadPage'
 
 /** Pages publiques et upload : mise en page Layout ; « Mon espace » : mise en page SpaceLayout. */
 export default function App() {
@@ -22,6 +23,7 @@ export default function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/upload" element={<UploadPage />} />
+            <Route path="/download/:token" element={<DownloadPage />} />
           </Route>
           <Route element={<SpaceLayout />}>
             <Route path="/files" element={<MyFilesPage />} />
