@@ -1,0 +1,362 @@
+{
+  "info": {
+    "name": "DataShare API",
+    "description": "Toutes les routes de l'API DataShare (contrat : docs/openapi.yaml).\n\n1. Lancer « Se connecter » une fois : le JWT est enregistré tout seul dans la variable jwt.\n2. Les routes protégées l'utilisent automatiquement (autorisation de la collection).\n3. « Téléverser » et « Lister » enregistrent fileId et fileToken pour la suppression et le téléchargement.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{jwt}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000/api"
+    },
+    {
+      "key": "email",
+      "value": "test@example.com"
+    },
+    {
+      "key": "password",
+      "value": "password"
+    },
+    {
+      "key": "jwt",
+      "value": ""
+    },
+    {
+      "key": "fileId",
+      "value": ""
+    },
+    {
+      "key": "fileToken",
+      "value": ""
+    },
+    {
+      "key": "filePassword",
+      "value": "secret1"
+    }
+  ],
+  "item": [
+    {
+      "name": "Authentification",
+      "item": [
+        {
+          "name": "S'inscrire",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Crée un compte (US03). Email au hasard pour pouvoir relancer la requête. 201 attendu.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Claire\",\n  \"last_name\": \"Marie\",\n  \"email\": \"{{$randomEmail}}\",\n  \"password\": \"motdepasse123\",\n  \"password_confirmation\": \"motdepasse123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Se connecter",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Connexion (US04). Enregistre le JWT dans la variable jwt : à lancer une fois avant les routes protégées.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Enregistre le JWT pour toutes les autres requêtes",
+                  "pm.test('Connexion réussie (200)', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('jwt', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mon profil",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me"
+              ]
+            },
+            "description": "Utilisateur connecté (vérifie que le JWT marche). 200, ou 401 sans JWT."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Mes fichiers",
+      "item": [
+        {
+          "name": "Téléverser un fichier",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/files",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "files"
+              ]
+            },
+            "description": "Envoi d'un fichier (US01). Dans Body, choisir le fichier sur la ligne « file ». expiration_days (1 à 7) et password sont optionnels. 201 attendu.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                },
+                {
+                  "key": "expiration_days",
+                  "value": "7",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{filePassword}}",
+                  "type": "text",
+                  "description": "Optionnel : décocher pour un fichier sans mot de passe"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Fichier envoyé (201)', () => pm.response.to.have.status(201));",
+                  "// Garde l'id et le token du fichier pour les requêtes suivantes",
+                  "const file = pm.response.json();",
+                  "pm.collectionVariables.set('fileId', file.id);",
+                  "pm.collectionVariables.set('fileToken', file.download_url.split('/').pop());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lister mes fichiers",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/files",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "files"
+              ]
+            },
+            "description": "Historique (US05) : seulement mes fichiers, du plus récent au plus ancien."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Liste reçue (200)', () => pm.response.to.have.status(200));",
+                  "// Garde le fichier le plus récent pour les requêtes suivantes",
+                  "const files = pm.response.json().data;",
+                  "if (files.length > 0) {",
+                  "  pm.collectionVariables.set('fileId', files[0].id);",
+                  "  pm.collectionVariables.set('fileToken', files[0].download_url.split('/').pop());",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Supprimer un fichier",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/files/{{fileId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "files",
+                "{{fileId}}"
+              ]
+            },
+            "description": "Suppression définitive (US06) du fichier {{fileId}}. 204 ; 403 si ce n'est pas le mien ; 404 s'il n'existe plus."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Téléchargement (public)",
+      "item": [
+        {
+          "name": "Infos du fichier",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/download/{{fileToken}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "download",
+                "{{fileToken}}"
+              ]
+            },
+            "description": "Infos avant téléchargement (US02), sans connexion. 200 ; 404 si le lien est inconnu ou expiré.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Télécharger",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/download/{{fileToken}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "download",
+                "{{fileToken}}"
+              ]
+            },
+            "description": "Téléchargement (US02), sans connexion. Mot de passe requis seulement si le fichier est protégé : 403 s'il manque ou est faux ; 404 si le lien est inconnu ou expiré.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"{{filePassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
