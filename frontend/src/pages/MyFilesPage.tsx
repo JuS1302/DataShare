@@ -78,7 +78,7 @@ export default function MyFilesPage() {
         Mes fichiers
       </h1>
 
-      {/* Onglets de la maquette. Pour l'instant « Tous » est toujours actif : le filtre sera codé à l'étape suivante */}
+      {/* Onglets de la maquette */}
       <div className="flex w-full overflow-hidden rounded-3xl border border-[#d7630b33] bg-[#ffc19129] md:w-fit">
         {TABS.map((tab) => (
           <button
