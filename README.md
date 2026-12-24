@@ -26,7 +26,8 @@ DataShare/
 ├── TESTING.md        Plan de tests et résultats
 ├── SECURITY.md       Scans de sécurité et protections
 ├── PERF.md           Test de charge et logs structurés
-└── MAINTENANCE.md    Mise à jour des dépendances
+├── MAINTENANCE.md    Mise à jour des dépendances
+└── REVUE-IA.md       Revue du code écrit par l'IA
 ```
 
 ## Documentation de conception
@@ -45,6 +46,7 @@ DataShare/
 | [SECURITY.md](SECURITY.md) | Scans `composer audit` et `npm audit`, décisions, protections de l'application, limites connues |
 | [PERF.md](PERF.md) | Test de charge k6 sur le téléchargement, logs structurés JSON, poids du front |
 | [MAINTENANCE.md](MAINTENANCE.md) | Procédure et fréquence des mises à jour, correction de bugs |
+| [REVUE-IA.md](REVUE-IA.md) | Revue technique du code écrit par l'IA (US authentification) : méthode, grille, anomalies corrigées, bilan |
 
 ## Prérequis
 
@@ -204,4 +206,4 @@ Historique des actions réalisées pour initialiser le projet (étape « socle t
 
 ## Utilisation de l'IA
 
-Le développement est assisté par un copilote IA (Claude Code), sous ma supervision : chaque usage est tracé dans un journal (demande, résultat, ce que j'en ai fait, vérification). Conformément aux consignes, le code d'une seule User Story est confié à l'IA : **l'authentification** (US03 Inscription et US04 Connexion). Ses commits sont identifiés par `feat(ai)` et `fix(ai)`.
+Le développement est assisté par un copilote IA (Claude Code), sous ma supervision : chaque usage est tracé dans un journal (demande, résultat, ce que j'en ai fait, vérification). Conformément aux consignes, le code d'une seule User Story est confié à l'IA : **l'authentification** (US03 Inscription et US04 Connexion). Ses commits sont identifiés par `feat(ai)` et `fix(ai)`. Ma revue de ce code est détaillée dans [REVUE-IA.md](REVUE-IA.md).

@@ -9,7 +9,7 @@ téléchargement par lien (US02), historique (US05) et suppression (US06).
 | Niveau | Ce qu'on teste | Outil | Où | Nombre |
 | --- | --- | --- | --- | --- |
 | **Unitaire** | une fonction seule, sans route ni base | PHPUnit (back), Vitest (front) | `backend/tests/Unit`, `frontend/src/utils/*.test.ts` | 3 + 14 |
-| **Intégration** | une route entière : validation → contrôleur → base → JSON | PHPUnit | `backend/tests/Feature` | 30 |
+| **Intégration** | une route entière : validation → contrôleur → base → JSON | PHPUnit | `backend/tests/Feature` | 31 |
 | **End-to-end (E2E)** | l'application complète dans un navigateur, comme un utilisateur | Cypress | `frontend/cypress/e2e` | 4 (3 parcours) |
 
 Beaucoup de tests rapides en bas (unitaires, intégration), quelques parcours complets en haut (E2E),
@@ -33,13 +33,13 @@ plus lents mais au plus près de ce que vit l'utilisateur.
 
 ## 3. Détail des tests
 
-### Back-end (PHPUnit) — 35 tests, 102 vérifications
+### Back-end (PHPUnit) — 36 tests, 103 vérifications
 
 | Fichier | Tests | Contenu |
 | --- | --- | --- |
 | `tests/Feature/AuthTest.php` | 8 | inscription (201, 422), connexion (200 + JWT, 401, 422), `/api/me` avec et sans JWT |
 | `tests/Feature/FileTest.php` | 14 | upload (201, durée, mot de passe hashé, 401, 422), liste (mes fichiers seulement, ordre, expirés), suppression (204, 403, 404, 401) |
-| `tests/Feature/DownloadTest.php` | 8 | infos (200, 404 inconnu ou expiré), téléchargement (200 avec le bon contenu, 403 sans ou avec un faux mot de passe, 404 si expiré) |
+| `tests/Feature/DownloadTest.php` | 9 | infos (200, 404 inconnu ou expiré), téléchargement (200 avec le bon contenu, 403 sans ou avec un faux mot de passe, 404 si expiré, 422 si le mot de passe n'est pas du texte) |
 | `tests/Unit/FileTest.php` | 3 | `is_expired` |
 | `ExampleTest.php` (Unit + Feature) | 2 | exemples fournis par Laravel |
 
@@ -89,7 +89,7 @@ avec le compte de test créé par le seeder (`test@example.com` / `password`).
 
 | Suite | Résultat | Couverture |
 | --- | --- | --- |
-| Back (PHPUnit) | 35 tests ✅ | **99,2 %** des lignes |
+| Back (PHPUnit) | 36 tests ✅ | **99,2 %** des lignes |
 | Front, unitaires (Vitest) | 14 tests ✅ | 94 % des lignes de `src/utils` |
 | E2E (Cypress) | 4 tests ✅ | — |
 
@@ -102,7 +102,15 @@ Les pages et composants React sont couverts par les **parcours E2E** (Cypress), 
 dans un navigateur. Tester chaque composant isolément (avec Testing Library) serait une évolution possible
 après le MVP.
 
-## 6. Limites et évolutions
+## 6. Anomalies détectées et corrigées
+
+| Anomalie | Comment elle a été trouvée | Correction | Test qui la surveille |
+| --- | --- | --- | --- |
+| Un `.jpg` envoyé avec le type générique `application/octet-stream` s'affichait avec l'icône par défaut | Constatée dans l'écran « Mes fichiers » pendant son développement (23/12) | Icône choisie aussi d'après l'extension du fichier | `fileIcon.test.ts` : test de non-régression ajouté ensuite |
+| Un mot de passe envoyé sous forme d'objet (`{"$ne": null}`) au téléchargement faisait planter l'API (erreur 500) | Essai d'injection pendant l'analyse de sécurité (`SECURITY.md`) | Validation : le mot de passe doit être du texte → 422 | `DownloadTest` : `test_un_mot_de_passe_qui_n_est_pas_du_texte_renvoie_422` |
+| Un visiteur sans JWT était redirigé vers une page de connexion inexistante au lieu de recevoir 401 | Revue du code de l'IA (`REVUE-IA.md`) | L'API répond 401 en JSON | `AuthTest` : `test_sans_jwt_valide_l_acces_est_refuse` |
+
+## 7. Limites et évolutions
 
 - Les tests E2E dépendent de la base de développement : une base dédiée aux tests E2E éviterait les comptes `cypress-…`.
 - Pas encore d'intégration continue : les tests pourraient être lancés automatiquement à chaque push (GitHub Actions).

@@ -71,7 +71,39 @@ Aucune alerte n'a donc été **acceptée** ni **ignorée**.
 | Secrets dans Git | `.env` (`APP_KEY`, `JWT_SECRET`) ignoré par Git ; seul `.env.example` est versionné | `backend/.gitignore` | — |
 | Accès au front protégé | `ProtectedRoute` : déconnecté → page de connexion | `frontend/src/components/ProtectedRoute.tsx` | Cypress |
 
-## 3. Limites connues et améliorations prévues
+## 3. Attaques web courantes (XSS, CSRF, injections)
+
+### XSS (*Cross-Site Scripting*) : exécuter un script malveillant dans la page
+
+| Protection | Détail |
+| --- | --- |
+| React échappe tout le texte affiché | Un nom de fichier comme `<script>…</script>` s'affiche comme du texte, il ne s'exécute pas. Le code n'utilise jamais `dangerouslySetInnerHTML`, `innerHTML` ni `eval` (vérifié dans `frontend/src`). |
+| Fichiers envoyés en téléchargement, jamais affichés | `Storage::download` répond avec `Content-Disposition: attachment` : un fichier `.html` partagé est téléchargé, il n'est pas ouvert dans le site. Les `.js` sont refusés à l'upload. |
+| Réserve | Le JWT est gardé dans le `localStorage` : en cas de faille XSS, un script pourrait le lire. Risque limité (échappement de React, JWT valable 60 min) ; amélioration prévue : cookie `HttpOnly` (voir § 4). |
+
+### CSRF (*Cross-Site Request Forgery*) : faire agir le navigateur d'un utilisateur à son insu
+
+| Protection | Détail |
+| --- | --- |
+| Pas de cookie de session | Un site pirate peut faire envoyer une requête par le navigateur de la victime, mais le navigateur n'y ajoute pas le JWT : il est dans l'en-tête `Authorization`, que seul le code du front DataShare ajoute. La requête arrive sans JWT → **401**. |
+| API sans état | Les routes `/api` n'utilisent ni session ni cookie (groupe `api` de Laravel) : il n'y a rien à « voler » par CSRF. |
+| À surveiller | Si le JWT passe un jour dans un cookie (amélioration XSS ci-dessus), il faudra ajouter une protection CSRF (cookie `SameSite`, jeton CSRF). |
+
+### Injections : glisser une commande dans une donnée
+
+| Type | Protection | Vérifié |
+| --- | --- | --- |
+| Injection NoSQL (MongoDB) | Les requêtes passent par l'ORM (Eloquent) avec des valeurs, jamais par du texte assemblé à la main ; les Form Requests exigent des **chaînes** (`string`). | Connexion avec `{"email": {"$ne": null}, "password": {"$ne": null}}` → **422** (refusé). Lien `/api/download/{"$ne":null}` → **404**. |
+| Injection dans le mot de passe d'un fichier | Validation : le mot de passe doit être du texte (corrigé, voir ci-dessous). | `{"password": {"$ne": null}}` → **422** (refusé). |
+| Chemin de fichier (*path traversal*) | Le fichier est rangé sous un **nom aléatoire** créé par Laravel (`store`) ; le nom d'origine n'est jamais utilisé comme chemin, seulement comme nom proposé au téléchargement. | — |
+| Champs en trop (assignation de masse) | Seuls les champs `#[Fillable]` sont enregistrés. | `is_admin` envoyé à l'inscription → ignoré. |
+
+**Anomalie trouvée et corrigée (24/12/2026)** : sur `POST /api/download/{token}`, un mot de passe envoyé sous forme
+d'objet ou de liste (au lieu d'un texte) provoquait une **erreur 500**. Il n'y avait pas de faille (le fichier n'était pas
+envoyé), mais la réponse n'était pas propre et, avec `APP_DEBUG=true`, elle affichait des détails techniques.
+✅ Corrigé : le mot de passe est validé comme texte (`DownloadController`) → **422** ; test ajouté dans `DownloadTest`.
+
+## 4. Limites connues et améliorations prévues
 
 | Limite | Risque | Amélioration |
 | --- | --- | --- |

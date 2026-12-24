@@ -44,7 +44,7 @@ et mettre à jour **un paquet à la fois**.
 
 Les tests sont le filet de sécurité de chaque mise à jour (voir `TESTING.md`) :
 
-1. tests back : `./vendor/bin/sail artisan test` (35 tests) ;
+1. tests back : `./vendor/bin/sail artisan test` (36 tests) ;
 2. tests unitaires du front : `npm test` (14 tests) ;
 3. TypeScript et lint : `npm run build` et `npm run lint` ;
 4. tests end-to-end : `npm run cy:run` (4 tests, front et API démarrés) ;
