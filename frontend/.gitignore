@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Cypress : fichiers téléchargés pendant les tests
+cypress/downloads
