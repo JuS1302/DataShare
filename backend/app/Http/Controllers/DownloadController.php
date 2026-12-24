@@ -37,6 +37,9 @@ class DownloadController extends Controller
      */
     public function download(Request $request, string $token): StreamedResponse
     {
+        // Le mot de passe doit être du texte : sinon 422 (et pas une erreur 500)
+        $request->validate(['password' => ['nullable', 'string']]);
+
         $file = $this->findAvailableFile($token);
 
         // Fichier protégé : on compare le mot de passe tapé avec celui enregistré (hashé)

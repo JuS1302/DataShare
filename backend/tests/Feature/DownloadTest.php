@@ -191,6 +191,18 @@ class DownloadTest extends TestCase
      *
      * @param  array<string, mixed>  $overrides
      */
+    public function test_un_mot_de_passe_qui_n_est_pas_du_texte_renvoie_422(): void
+    {
+        // 1. Préparer : un fichier protégé
+        $this->createFile(['token' => 'token-protege', 'password' => 'secret1']);
+
+        // 2. Agir : un mot de passe envoyé sous forme d'objet (tentative d'injection)
+        $response = $this->postJson('/api/download/token-protege', ['password' => ['$ne' => null]]);
+
+        // 3. Vérifier : refusé proprement (422), sans plantage
+        $response->assertStatus(422);
+    }
+
     private function createFile(array $overrides = []): void
     {
         $user = User::factory()->create();
