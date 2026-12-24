@@ -16,6 +16,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Pas de page de connexion web (elle est dans le front React) : un visiteur non connecté
         // n'est pas redirigé, l'API répond simplement 401 en JSON.
         $middleware->redirectGuestsTo(fn () => null);
+
+        // Logs structurés : une ligne JSON par requête API (durée, code HTTP, taille du fichier)
+        $middleware->api(append: [\App\Http\Middleware\LogApiRequest::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

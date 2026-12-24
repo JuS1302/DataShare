@@ -65,6 +65,15 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // Logs structurés des requêtes API (une ligne JSON par requête), voir LogApiRequest et PERF.md
+        'requests' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/requests.log'),
+            'level' => 'info',
+            'days' => 14,
+            'formatter' => Monolog\Formatter\JsonFormatter::class,
+        ],
+
         'daily' => [
             'driver' => 'daily',
             'path' => storage_path('logs/laravel.log'),
