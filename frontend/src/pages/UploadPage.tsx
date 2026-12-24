@@ -2,7 +2,6 @@
  * Page « Ajouter un fichier » (US01) : choisir un fichier, l'envoyer, obtenir le lien.
  */
 import { useState, type FormEvent } from "react";
-import { Navigate } from "react-router-dom";
 import AuthCard from "../components/AuthCard";
 import { useAuth } from "../context/AuthContext";
 import { ApiError } from "../services/api";
@@ -23,9 +22,6 @@ export default function UploadPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
-
-  // Page réservée aux utilisateurs connectés
-  if (!token) return <Navigate to="/login" replace />;
 
   /** Envoie le fichier choisi à l'API, puis garde la réponse pour afficher le lien. */
   async function handleSubmit(event: FormEvent) {

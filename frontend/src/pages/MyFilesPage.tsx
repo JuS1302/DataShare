@@ -2,7 +2,6 @@
  * Page « Mes fichiers » (US05) : la liste des fichiers envoyés, avec leur statut.
  */
 import { useEffect, useState } from "react";
-import { Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { ApiError } from "../services/api";
 import { deleteFile, listFiles, type SharedFile } from "../services/files";
@@ -72,9 +71,6 @@ export default function MyFilesPage() {
       );
     }
   }
-
-  // Page réservée aux utilisateurs connectés
-  if (!token) return <Navigate to="/login" replace />;
 
   return (
     <section className="flex w-full flex-col gap-6">
