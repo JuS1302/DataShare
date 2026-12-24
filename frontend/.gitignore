@@ -25,3 +25,6 @@ dist-ssr
 
 # Cypress : fichiers téléchargés pendant les tests
 cypress/downloads
+
+# Rapport de couverture Vitest (npm run test:coverage)
+coverage
