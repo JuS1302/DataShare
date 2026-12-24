@@ -18,9 +18,15 @@ Projet réalisé dans le cadre de la formation OpenClassrooms « Pilotez le dév
 
 ```
 DataShare/
-├── backend/    API Laravel (Sail + MongoDB)
-├── frontend/   Application React + Vite
-└── docs/       Architecture, modèle de données, contrat OpenAPI
+├── backend/          API Laravel (Sail + MongoDB)
+├── frontend/         Application React + Vite (tests Vitest et Cypress)
+├── perf/             Script du test de charge k6
+├── docs/             Architecture, modèle de données, contrat OpenAPI,
+│                     documentation technique, collection Postman, capture de couverture
+├── TESTING.md        Plan de tests et résultats
+├── SECURITY.md       Scans de sécurité et protections
+├── PERF.md           Test de charge et logs structurés
+└── MAINTENANCE.md    Mise à jour des dépendances
 ```
 
 ## Documentation de conception
@@ -28,6 +34,17 @@ DataShare/
 - Schéma d'architecture : [docs/architecture.png](docs/architecture.png)
 - Modèle de données (diagramme de classes UML) : [docs/modele-donnees.png](docs/modele-donnees.png)
 - Contrat d'interface OpenAPI : [docs/openapi.yaml](docs/openapi.yaml) (à ouvrir dans [Swagger Editor](https://editor.swagger.io/))
+- Collection Postman pour essayer l'API : [docs/postman](docs/postman)
+- Documentation technique complète : [docs/Documentation-technique-DataShare.odt](docs/Documentation-technique-DataShare.odt)
+
+## Qualité
+
+| Document | Contenu |
+| --- | --- |
+| [TESTING.md](TESTING.md) | Plan de tests, tests unitaires, d'intégration et end-to-end, couverture (99,2 % du back) |
+| [SECURITY.md](SECURITY.md) | Scans `composer audit` et `npm audit`, décisions, protections de l'application, limites connues |
+| [PERF.md](PERF.md) | Test de charge k6 sur le téléchargement, logs structurés JSON, poids du front |
+| [MAINTENANCE.md](MAINTENANCE.md) | Procédure et fréquence des mises à jour, correction de bugs |
 
 ## Prérequis
 
@@ -72,6 +89,8 @@ docker run --rm -u "$(id -u):$(id -g)" -v "$(pwd):/app" -w /app composer:2 \
 
 L'API répond sur http://localhost:8000 (la route http://localhost:8000/up renvoie 200 si tout va bien).
 
+La taille maximale d'un fichier (1 Go) est réglée dans `backend/docker/php.ini`, chargé automatiquement par le conteneur (voir `compose.yaml`) : rien à faire.
+
 ### Script de configuration de la base
 
 Le script est composé de migrations Laravel, dans `backend/database/migrations/`. Avec MongoDB, elles créent les collections et leurs index (les champs sont écrits par les modèles) :
@@ -95,7 +114,44 @@ npm run dev
 
 L'application s'ouvre sur http://localhost:5173. En développement, Vite transmet les appels `/api` à l'API Laravel (proxy configuré dans `frontend/vite.config.ts`) : le back doit donc être démarré.
 
-Écrans disponibles : accueil (`/`), connexion (`/login`), création de compte (`/register`).
+| Écran | Adresse | Accès |
+| --- | --- | --- |
+| Accueil | `/` | public |
+| Connexion | `/login` | public |
+| Création de compte | `/register` | public |
+| Téléversement d'un fichier | `/upload` | connecté |
+| Mes fichiers (historique) | `/files` | connecté |
+| Téléchargement par lien | `/download/<token>` | public (le lien suffit) |
+
+Un visiteur non connecté qui ouvre `/upload` ou `/files` est renvoyé vers la page de connexion.
+
+## Guide d'utilisation
+
+1. **Créer un compte** : « Se connecter » → « Créer un compte », puis prénom, nom, email et mot de passe (8 caractères minimum, à saisir deux fois).
+2. **Se connecter** avec cet email et ce mot de passe. En développement, le compte `test@example.com` / `password` existe après `migrate:fresh --seed`.
+3. **Téléverser un fichier** (1 Go maximum ; `.exe`, `.bat`, `.sh`… refusés) :
+   - choisir la durée de validité du lien (1 à 7 jours, 7 par défaut) ;
+   - ajouter un mot de passe si besoin (6 caractères minimum) ;
+   - cliquer sur « Téléverser » : le **lien de téléchargement** s'affiche, à copier et à partager.
+4. **Partager le lien** : le destinataire l'ouvre **sans compte**, voit le nom, la taille et la date d'expiration du fichier, saisit le mot de passe s'il y en a un, puis télécharge.
+5. **Consulter « Mes fichiers »** : tous ses fichiers, du plus récent au plus ancien, avec les onglets Tous / Actifs / Expiré. Un fichier expiré reste affiché, mais son lien ne fonctionne plus.
+6. **Supprimer un fichier** depuis « Mes fichiers » (avec confirmation) : il est effacé du disque et de la base, et son lien ne fonctionne plus.
+
+## Tests
+
+Le détail (plan de tests, résultats) est dans [TESTING.md](TESTING.md).
+
+| Tests | Commande | Depuis |
+| --- | --- | --- |
+| Back : tests unitaires et d'intégration (PHPUnit) | `./vendor/bin/sail artisan test` | `backend/` |
+| Back : avec la couverture | `./vendor/bin/sail artisan test --coverage` | `backend/` |
+| Front : tests unitaires (Vitest) | `npm test` | `frontend/` |
+| End-to-end (Cypress), dans le terminal | `npm run cy:run` | `frontend/` |
+| End-to-end (Cypress), navigateur visible | `npm run cy:open` | `frontend/` |
+| Test de charge (k6) | `k6 run perf/k6-download.js` | racine |
+
+Les tests PHPUnit utilisent une base séparée (`testing`) : ils ne touchent pas aux données de `datashare`.
+Les tests Cypress et k6 demandent que l'API et le front soient démarrés, avec le compte de test (`migrate:fresh --seed`).
 
 ## Utilisation au quotidien
 
@@ -148,4 +204,4 @@ Historique des actions réalisées pour initialiser le projet (étape « socle t
 
 ## Utilisation de l'IA
 
-Le développement est assisté par un copilote IA (Claude Code), sous ma supervision : chaque usage est tracé dans un journal (demande, résultat, ce que j'en ai fait, vérification). Conformément aux consignes, le code d'une seule User Story est confié à l'IA ; ses commits sont identifiés par `feat(ai)`.
+Le développement est assisté par un copilote IA (Claude Code), sous ma supervision : chaque usage est tracé dans un journal (demande, résultat, ce que j'en ai fait, vérification). Conformément aux consignes, le code d'une seule User Story est confié à l'IA : **l'authentification** (US03 Inscription et US04 Connexion). Ses commits sont identifiés par `feat(ai)` et `fix(ai)`.
