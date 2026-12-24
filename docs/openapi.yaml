@@ -101,15 +101,6 @@ paths:
       operationId: listFiles
       security:
         - bearerAuth: []
-      parameters:
-        - name: status
-          in: query
-          required: false
-          description: Filtre des fichiers selon leur état
-          schema:
-            type: string
-            enum: [all, active, expired]
-            default: all
       responses:
         '200':
           description: Liste des fichiers de l'utilisateur connecté
