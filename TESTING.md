@@ -89,11 +89,11 @@ avec le compte de test créé par le seeder (`test@example.com` / `password`).
 
 | Suite | Résultat | Couverture |
 | --- | --- | --- |
-| Back (PHPUnit) | 35 tests ✅ | **99,1 %** des lignes |
+| Back (PHPUnit) | 35 tests ✅ | **99,2 %** des lignes |
 | Front, unitaires (Vitest) | 14 tests ✅ | 94 % des lignes de `src/utils` |
 | E2E (Cypress) | 4 tests ✅ | — |
 
-**Seuil de 70 % : atteint sur le back (99,1 %).** Seule ligne non couverte : la relation `user()` du modèle `File`.
+**Seuil de 70 % : atteint sur le back (99,2 %).** Seule ligne non couverte : la relation `user()` du modèle `File`.
 
 ![Couverture du back](docs/tests/couverture-back.png)
 
